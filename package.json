@@ -10,7 +10,7 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
-    "@embabel/runtime-types": "file:../assistant/tooling/runtime-types",
+    "@embabel/runtime-types": "github:embabel-worlds/runtime-types#v0.0.1",
     "typescript": "^5.4.0",
     "vitest": "^3.2.7"
   }
