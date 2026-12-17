@@ -5,15 +5,37 @@
 #
 # newsByTopic: most-relevant recent news for a topic string. Brave results don't echo the query, so
 # `echoKeyAs: topicName` stamps the searched topic onto each record — the HAS_NEWS join matches the
-# ResearchTopic anchor by it. News is time-sensitive → short TTL cache, and a `freshness` window.
+# ResearchTopic anchor by it. News is time-sensitive → short TTL cache.
+#
+# NO WINDOW IS FIXED HERE. `freshness: pm` used to be, so every question about news was about the past
+# month and neither the query nor the answer said so. A query now says how recent it means, on the
+# article's own age (`n.ageDays <= 31`), and the four windows Brave has are sent to it: 1, 7, 31 and 365
+# days are its pd, pw, pm and py (24 hours, 7, 31 and 365 days in Brave's documentation). Any other number
+# is applied after the read, to the ten Brave ranked first whatever their age. With no bound, Brave's ten
+# most relevant of any age come back.
 - name: newsByTopic
   kind: remote
   operation: newsSearch             # GET /news/search (Brave)
   records: "$.results[*]"
   args:
     q: "{keys}"                     # the topic string is injected here
-    count: 10
-    freshness: pm                   # past month — news relevance skews recent (tune: pd/pw/pm/py)
+    count: 10                       # Brave's ten most relevant; it ranks, and no more are read
+  pushdown:
+    - { property: ageDays, op: LESS_THAN_OR_EQUAL, argPath: "freshness", clause: "pd", valuePattern: '^(1)$' }
+    - { property: ageDays, op: LESS_THAN_OR_EQUAL, argPath: "freshness", clause: "pw", valuePattern: '^(7)$' }
+    - { property: ageDays, op: LESS_THAN_OR_EQUAL, argPath: "freshness", clause: "pm", valuePattern: '^(31)$' }
+    - { property: ageDays, op: LESS_THAN_OR_EQUAL, argPath: "freshness", clause: "py", valuePattern: '^(365)$' }
+  project:
+    url: url
+    title: title
+    description: description
+    age: age
+    publishedAt: page_age
+  # Whole days since the day of publication, as of the read, both in UTC. Written with epoch seconds
+  # because a compute: expression may not call a namespaced function such as duration.inDays. Null when Brave gave no date: such an article passes no
+  # bound on ageDays, so a dated question leaves it out.
+  compute:
+    ageDays: "CASE WHEN r.publishedAt IS NULL THEN null ELSE (datetime().epochSeconds - datetime(substring(r.publishedAt, 0, 10) + 'T00:00:00Z').epochSeconds) / 86400 END"
   keyTemplate: "{key}"              # one topic per call → q=<topic>
   echoKeyAs: topicName              # stamp the queried topic onto each news record
   cache:

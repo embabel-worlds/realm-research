@@ -176,7 +176,9 @@
       recordKeyField: topicName      # stamped by the producer's echoKeyAs
       producer: newsByTopic
       description: >-
-        Recent news on a topic — same ResearchTopic anchor as HAS_PAPER (so 'news about what I discuss with X'
+        News on a topic, Brave's ten most relevant articles of ANY age: say how recent with n.ageDays <= 31
+        (1, 7, 31 or 365 days are sent to Brave; another number is applied to those ten). Same ResearchTopic
+        anchor as HAS_PAPER (so 'news about what I discuss with X'
         chains thread → topic → news). The topic name IS the search query: combine ALL desired concepts into
         one ResearchTopic {name:'…'}; the source returns most-relevant first. NEVER fetch a broad topic and
         then narrow news with a title predicate (e.g. `WHERE n.title CONTAINS …`) — narrow by what you search.
@@ -188,6 +190,8 @@
     title: "Headline."
     description: "Snippet / summary of the article."
     age: "Human-readable freshness, e.g. '2 days ago' (absent on undated results)."
+    publishedAt: { format: "ISO 8601 timestamp", description: "When the article was published, as Brave reports it (page_age); absent on undated results." }
+    ageDays: { type: int, unit: days, description: "Whole days since it was published, as of the read; null when undated. Filter on it for recency: n.ageDays <= 31 is the past month. 1, 7, 31 and 365 are sent to Brave." }
 
 # ResearchTopic is reachable two ways:
 #  1. LITERAL: a query pins `{name:'…'}` and HAS_PAPER fetches papers (Phase 1, confirmed).
