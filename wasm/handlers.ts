@@ -1,5 +1,3 @@
-import type { GenericGatewayContext } from "@embabel/runtime-types";
-
 /** One candidate ROR returned for an affiliation string, best first. */
 interface RorMatch {
   score?: number;
@@ -16,11 +14,10 @@ interface RorMatch {
 
 interface RorResponse { items?: RorMatch[] }
 
-interface RorGateway {
-  ror: { matchAffiliation(args: { affiliation: string }): Promise<RorResponse> };
+/** What the host hands a function beside its input: the realm's own APIs, under `gateway`. */
+export interface RorContext {
+  gateway: { ror: { matchAffiliation(args: { affiliation: string }): Promise<RorResponse> } };
 }
-
-const gatewayOf = (ctx: GenericGatewayContext): RorGateway => ctx as unknown as RorGateway;
 
 export interface InstitutionRecord {
   /** The name this was resolved for, echoed so the join links to whatever asked. */
@@ -71,10 +68,10 @@ function parentOf(match: RorMatch): { parent?: string; parentRorId?: string } {
  * and better than a placeholder that would count as a resolved institution downstream.
  */
 export async function matchInstitutions(
-  ctx: GenericGatewayContext,
   args: { names: string[] },
+  ctx: RorContext,
 ): Promise<InstitutionRecord[]> {
-  const api = gatewayOf(ctx).ror;
+  const api = ctx.gateway.ror;
   const names = [...new Set((args.names ?? []).map((n) => String(n).trim()).filter(Boolean))];
   const out: InstitutionRecord[] = [];
 
