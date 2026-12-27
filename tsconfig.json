@@ -7,9 +7,12 @@
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
+    // The host strips the types and compiles nothing, so an enum or a namespace is an error here too.
+    "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["wasm/**/*.ts", "tests/**/*.ts"]
 }
 
