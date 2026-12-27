@@ -98,4 +98,41 @@ describe("institution resolution", () => {
     await matchInstitutions({ names: ["A", " A ", "", "B"] }, ctxWith(matchAffiliation));
     expect(matchAffiliation).toHaveBeenCalledTimes(2);
   });
+
+  it("falls back to the first name when the registry marks none for display", async () => {
+    const unmarked = match({ organization: { names: [{ value: "EGH", types: ["acronym"] }, { value: "Other" }] } });
+    const [rec] = await matchInstitutions({ names: ["EGH"] }, ctxWith(vi.fn().mockResolvedValue({ items: [unmarked] })));
+    expect(rec.officialName).toBe("EGH");
+  });
+
+  it("returns a sparse candidate as an unchosen record with no kinds", async () => {
+    const sparse = { organization: { id: "https://ror.org/sparse0001" } };
+    const recs = await matchInstitutions({ names: ["Sparse"] }, ctxWith(vi.fn().mockResolvedValue({ items: [sparse] })));
+    expect(recs).toStrictEqual([{
+      name: "Sparse",
+      rorId: "https://ror.org/sparse0001",
+      officialName: undefined,
+      country: undefined,
+      score: undefined,
+      chosen: false,
+      parent: undefined,
+      parentRorId: undefined,
+      kinds: [],
+      established: undefined,
+    }]);
+  });
+
+  it("yields no record for a candidate without a registry id, or a reply without candidates", async () => {
+    const matchAffiliation = vi.fn()
+      .mockResolvedValueOnce({ items: [{ score: 1, chosen: true }] })
+      .mockResolvedValueOnce({});
+    expect(await matchInstitutions({ names: ["A", "B"] }, ctxWith(matchAffiliation))).toEqual([]);
+  });
+
+  it("looks nothing up when called without names", async () => {
+    // The host can pass `{}` for a call with no arguments, whatever the schema requires.
+    const matchAffiliation = vi.fn();
+    expect(await matchInstitutions({} as { names: string[] }, ctxWith(matchAffiliation))).toEqual([]);
+    expect(matchAffiliation).not.toHaveBeenCalled();
+  });
 });
